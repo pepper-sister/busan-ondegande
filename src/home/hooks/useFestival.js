@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import moment from "moment";
 
 const API_URL = "https://apis.data.go.kr/6260000/FestivalService/getFestivalKr";
-const API_KEY = process.env.REACT_APP_SERVICE_KEY;
 
 const monthFestivals = {
   1: [440, 449, 2136],
@@ -26,7 +25,7 @@ export default function useFestival() {
 
     async function fetchFestivals() {
       try {
-        const response = await fetch(`${API_URL}?serviceKey=${API_KEY}&pageNo=1&numOfRows=38&resultType=json`);
+        const response = await fetch(`/.netlify/functions/proxy?url=${encodeURIComponent(`${API_URL}?pageNo=1&numOfRows=38&resultType=json`)}`);
         const data = await response.json();
 
         const currentFestivals = data?.getFestivalKr?.item;
