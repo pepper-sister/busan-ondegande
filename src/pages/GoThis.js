@@ -18,8 +18,6 @@ function GoThis() {
   const [popup, setPopup] = useState(null);
   const [randomCourse, setRandomCourse] = useState(null);
 
-  const SERVICE_KEY = process.env.REACT_APP_SERVICE_KEY;
-
   const handleRegionToggle = (region) => {
     if (region === "전체") {
       setSelectedRegions(selectedRegions.length === regions.length - 1 ? [] : regions.slice(1));
@@ -47,21 +45,15 @@ function GoThis() {
       return;
     }
 
-    const urls = [
-      `https://apis.data.go.kr/6260000/RecommendedService/getRecommendedKr?serviceKey=${SERVICE_KEY}&pageNo=1&numOfRows=106`,
-      `https://apis.data.go.kr/6260000/RecommendedService/getRecommendedKr?serviceKey=${SERVICE_KEY}&pageNo=2&numOfRows=106`,
-    ];
-
-    const fetchData = async (url) => {
-      const response = await fetch(url);
+    const fetchData = async (pageNo) => {
+      const apiUrl = `https://apis.data.go.kr/6260000/RecommendedService/getRecommendedKr?pageNo=${pageNo}&numOfRows=106`;
+      const response = await fetch(`/.netlify/functions/proxy?url=${encodeURIComponent(apiUrl)}`);
       const xmlText = await response.text();
-      const parser = new DOMParser();
-      const xmlDoc = parser.parseFromString(xmlText, "application/xml");
+      const xmlDoc = new DOMParser().parseFromString(xmlText, "application/xml");
       return Array.from(xmlDoc.getElementsByTagName("item"));
     };
 
-    const page1Items = await fetchData(urls[0]);
-    const page2Items = await fetchData(urls[1]);
+    const [page1Items, page2Items] = await Promise.all([fetchData(1), fetchData(2)]);
 
     const allItems = [...page1Items, ...page2Items];
 
