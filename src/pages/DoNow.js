@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 import SearchLocation from "../doNow/components/SearchLocation";
 import LocationResults from "../doNow/components/LocationResults";
@@ -15,8 +15,6 @@ export default function DoNow() {
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [places, setPlaces] = useState([]);
 
-  const SERVICE_KEY = process.env.REACT_APP_SERVICE_KEY;
-
   const getContentTypeId = (category) => {
     switch (category) {
       case "food":
@@ -30,13 +28,8 @@ export default function DoNow() {
     }
   };
 
-  const debounce = (func, wait) => {
-    let timeout;
-    return () => {
-      clearTimeout(timeout);
-      timeout = setTimeout(func, wait);
-    };
-  };
+  const [distanceInput, setDistanceInput] = useState(1500);
+  const distanceTimer = useRef(null);
 
   useEffect(() => {
     const loadKakaoMap = () =>
@@ -95,9 +88,9 @@ export default function DoNow() {
   }, []);
 
   useEffect(() => {
-    const proxyUrl = "https://busan-ondegande.netlify.app/.netlify/functions/proxy";
+    const proxyUrl = "/.netlify/functions/proxy";
     const fetchPlaces = async (lat, lng) => {
-      const apiUrl = `https://apis.data.go.kr/B551011/KorService2/locationBasedList2?serviceKey=${SERVICE_KEY}&numOfRows=100&pageNo=1&MobileOS=ETC&MobileApp=ondegande&_type=json&arrange=A&mapX=${lng}&mapY=${lat}&radius=${distance}&contentTypeId=${getContentTypeId(
+      const apiUrl = `https://apis.data.go.kr/B551011/KorService2/locationBasedList2?numOfRows=100&pageNo=1&MobileOS=ETC&MobileApp=ondegande&_type=json&arrange=A&mapX=${lng}&mapY=${lat}&radius=${distance}&contentTypeId=${getContentTypeId(
         category
       )}`;
 
@@ -124,15 +117,17 @@ export default function DoNow() {
     if (selectedLocation) {
       fetchPlaces(selectedLocation.lat, selectedLocation.lng);
     }
-  }, [selectedLocation, category, distance, SERVICE_KEY]);
+  }, [selectedLocation, category, distance]);
 
   const handleLocationChange = (event) => {
     setLocation(event.target.value);
   };
 
   const handleDistanceChange = (event) => {
-    const newDistance = event.target.value;
-    debounce(() => setDistance(newDistance), 500)();
+    const newDistance = Number(event.target.value);
+    setDistanceInput(newDistance);
+    clearTimeout(distanceTimer.current);
+    distanceTimer.current = setTimeout(() => setDistance(newDistance), 500);
   };
 
   const handleCategoryClick = (category) => {
@@ -217,7 +212,7 @@ export default function DoNow() {
       <div className="category width-100 row j-space-between a-center bg-ffffff br-12">
         <Category category={category} handleCategoryClick={handleCategoryClick} />
 
-        <Range distance={distance} handleDistanceChange={handleDistanceChange} />
+        <Range distance={distanceInput} handleDistanceChange={handleDistanceChange} />
       </div>
 
       <div className="width-100 column gap-20">
